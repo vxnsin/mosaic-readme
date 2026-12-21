@@ -14,6 +14,7 @@ import { loadAnime } from '../src/providers/anime.js';
 import { loadImage, toGrid } from '../src/image.js';
 import { COVER } from '../src/cards/anime.js';
 import { sampleData } from '../src/sample.js';
+import { loadIcons } from '../src/icons.js';
 
 const args = argv => {
   const o = {};
@@ -42,6 +43,8 @@ async function main() {
     for (const a of list) if (a.cover) a.cells = await grid(`cover "${a.title}"`, a.cover, COVER.cols, COVER.rows);
     data = { now: new Date(), github, anime: list, avatar };
   }
+  const stackNames = (config.cards || []).filter(c => c.type === 'stack').flatMap(c => (c.groups || []).flatMap(g => g.items.map(i => (typeof i === 'string' ? i : i.name))));
+  if (stackNames.length) data.icons = await settle('icons', loadIcons(stackNames)) || {};
   const rendered = renderCards(config, data);
   await mkdir(outDir, { recursive: true });
   const hashes = {};
