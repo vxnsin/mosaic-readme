@@ -1,0 +1,14 @@
+{
+  "name": "mosaic-readme",
+  "version": "1.0.0",
+  "description": "Terminal-style GitHub profile README cards where every image is a pixel mosaic that builds itself",
+  "type": "module",
+  "bin": { "mosaic-readme": "bin/cli.js" },
+  "scripts": {
+    "sample": "node bin/cli.js --config examples/vxnsin.config.json --out examples/out --readme examples/out/README.md --base-url . --sample"
+  },
+  "engines": { "node": ">=20" },
+  "keywords": ["github", "profile", "readme", "svg", "pixel-art", "mosaic", "terminal", "ascii"],
+  "author": "vxnsin",
+  "license": "MIT"
+}

@@ -1,0 +1,25 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Render the example with sample data
+        run: node bin/cli.js --config examples/vxnsin.config.json --out out --readme out/README.md --sample
+      - name: Render the example with real data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node bin/cli.js --config examples/vxnsin.config.json --out out-real --readme out-real/README.md
+      - name: Every card was written
+        run: |
+          test "$(ls out/*.svg | wc -l)" -ge 10
+          test -f out-real/fetch.svg && test -f out-real/contrib.svg

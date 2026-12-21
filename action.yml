@@ -1,0 +1,76 @@
+name: mosaic-readme
+description: Terminal-style GitHub profile README cards where every image is a pixel mosaic that builds itself
+author: vxnsin
+branding:
+  icon: grid
+  color: red
+
+inputs:
+  config:
+    description: Path to the mosaic-readme config
+    default: mosaic.config.json
+  template:
+    description: Optional README template with {{card:<id>}} / {{cards}} placeholders
+    default: ''
+  readme:
+    description: README file to write
+    default: README.md
+  output_branch:
+    description: Branch the SVG files are published to (force-pushed as a single commit, so it never grows)
+    default: output
+  github_token:
+    description: Token for the GitHub data and for pushing. A PAT also counts private contributions.
+    default: ${{ github.token }}
+  commit_message:
+    description: Commit message for README changes
+    default: 'Update README tiles'
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Render cards
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+        TEMPLATE: ${{ inputs.template }}
+      run: |
+        set -- --config "${{ inputs.config }}" --out "$RUNNER_TEMP/mosaic-dist" --readme "${{ inputs.readme }}" \
+          --base-url "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${{ inputs.output_branch }}"
+        if [ -n "$TEMPLATE" ]; then set -- "$@" --template "$TEMPLATE"; fi
+        node "$GITHUB_ACTION_PATH/bin/cli.js" "$@"
+
+    - name: Publish cards
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.github_token }}
+        BRANCH: ${{ inputs.output_branch }}
+      run: |
+        cd "$RUNNER_TEMP/mosaic-dist"
+        git init -q -b "$BRANCH"
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -A
+        git commit -q -m "Update mosaic-readme cards"
+        git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH:$BRANCH"
+
+    - name: Commit README
+      shell: bash
+      env:
+        README: ${{ inputs.readme }}
+        MESSAGE: ${{ inputs.commit_message }}
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add "$README"
+        if git diff --cached --quiet; then
+          echo "README is up to date"
+          exit 0
+        fi
+        git commit -q -m "$MESSAGE"
+        git pull -q --rebase
+        git push -q
